@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расписание | 14-28 августа</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.2.31/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #121212 0%, #1a1a1a 50%, #2d2d2d 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #e0e0e0;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 3.2rem;
+            background: linear-gradient(90deg, #8a2be2, #4a00e0, #00d2ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+        }
+        
+        .header p {
+            font-size: 1.3rem;
+            opacity: 0.8;
+            color: #b0b0b0;
+        }
+        
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .day-card {
+            background: rgba(30, 30, 30, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .day-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            border-color: rgba(138, 43, 226, 0.3);
+        }
+        
+        .day-header {
+            background: rgba(40, 40, 40, 0.9);
+            padding: 22px;
+            text-align: center;
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: white;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+        
+        .day-header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(138, 43, 226, 0.5), transparent);
+        }
+        
+        .time-slots {
+            max-height: 650px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #4a00e0 #1a1a1a;
+        }
+        
+        .time-slots::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .time-slots::-webkit-scrollbar-track {
+            background: #1a1a1a;
+            border-radius: 10px;
+        }
+        
+        .time-slots::-webkit-scrollbar-thumb {
+            background: #4a00e0;
+            border-radius: 10px;
+        }
+        
+        .time-slot {
+            display: flex;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.2s ease;
+        }
+        
+        .time-slot:hover {
+            background: rgba(60, 60, 60, 0.3);
+            transform: translateX(5px);
+        }
+        
+        .time-slot:last-child {
+            border-bottom: none;
+        }
+        
+        .time {
+            width: 110px;
+            padding: 18px 12px;
+            background: rgba(45, 45, 45, 0.7);
+            font-weight: 600;
+            font-size: 1rem;
+            color: #a0aec0;
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+        }
+        
+        .activity {
+            flex: 1;
+            padding: 18px 20px;
+        }
+        
+        .activity input {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(50, 50, 50, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            font-size: 1.1rem;
+            color: #e0e0e0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            outline: none;
+            backdrop-filter: blur(5px);
+        }
+        
+        .activity input:focus {
+            border-color: #4a00e0;
+            box-shadow: 0 0 0 3px rgba(74, 0, 224, 0.2);
+            background: rgba(55, 55, 55, 0.7);
+            transform: scale(1.02);
+        }
+        
+        .activity input::placeholder {
+            color: #718096;
+            opacity: 0.7;
+        }
+        
+        .activity input:hover {
+            border-color: rgba(74, 0, 224, 0.4);
+        }
+        
+        .auto-save {
+            text-align: center;
+            padding: 16px;
+            background: rgba(74, 0, 224, 0.15);
+            color: #8a2be2;
+            border-radius: 14px;
+            margin: 0 auto;
+            max-width: 320px;
+            font-weight: 600;
+            border: 1px solid rgba(74, 0, 224, 0.3);
+            opacity: 0;
+            transition: all 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .auto-save.show {
+            opacity: 1;
+            transform: translateY(-5px);
+        }
+        
+        @media (max-width: 768px) {
+            .calendar {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2.5rem;
+            }
+            
+            .header p {
+                font-size: 1.1rem;
+            }
+            
+            .day-card {
+                margin: 0 10px;
+            }
+            
+            .time {
+                width: 100px;
+                font-size: 0.95rem;
+            }
+            
+            .activity input {
+                font-size: 1rem;
+            }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(138, 43, 226, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(138, 43, 226, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(138, 43, 226, 0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <div class="header pulse">
+                <h1>Расписание</h1>
+                <p>14 - 28 августа • Редактируй как хочешь</p>
+            </div>
+            
+            <div class="auto-save" :class="{ 'show': showAutoSave }">
+                ✅ Автосохранение
+            </div>
+            
+            <div class="calendar">
+                <div class="day-card" v-for="day in days" :key="day.date">
+                    <div class="day-header">
+                        {{ day.name }} {{ day.date }} августа
+                    </div>
+                    <div class="time-slots">
+                        <div class="time-slot" v-for="slot in timeSlots" :key="slot.start">
+                            <div class="time">{{ formatTimeSlot(slot.start, slot.end) }}</div>
+                            <div class="activity">
+                                <input 
+                                    type="text" 
+                                    :value="getActivity(day.date, slot.start)" 
+                                    @input="updateActivity(day.date, slot.start, $event.target.value)"
+                                    :placeholder="'Чем занимаемся?'"
+                                >
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        
+        createApp({
+            data() {
+                return {
+                    days: [],
+                    activities: {},
+                    showAutoSave: false,
+                    timeSlots: [
+                        { start: 0, end: 2 },
+                        { start: 2, end: 4 },
+                        { start: 4, end: 6 },
+                        { start: 6, end: 8 },
+                        { start: 8, end: 10 },
+                        { start: 10, end: 12 },
+                        { start: 12, end: 14 },
+                        { start: 14, end: 16 },
+                        { start: 16, end: 18 },
+                        { start: 18, end: 20 },
+                        { start: 20, end: 22 },
+                        { start: 22, end: 24 }
+                    ]
+                }
+            },
+            
+            mounted() {
+                this.initializeDays();
+                this.loadSavedData();
+            },
+            
+            methods: {
+                initializeDays() {
+                    this.days = [];
+                    for (let i = 14; i <= 28; i++) {
+                        const dayNames = ['Воскр', 'Пон', 'Втор', 'Сред', 'Четв', 'Пятн', 'Субб'];
+                        const date = new Date(2023, 7, i);
+                        const dayName = dayNames[date.getDay()];
+                        
+                        this.days.push({
+                            date: i,
+                            name: dayName
+                        });
+                        
+                        if (!this.activities[i]) {
+                            this.activities[i] = {};
+                            this.timeSlots.forEach(slot => {
+                                this.activities[i][slot.start] = '';
+                            });
+                        }
+                    }
+                },
+                
+                formatTimeSlot(start, end) {
+                    return `${start.toString().padStart(2, '0')}:00-${end.toString().padStart(2, '0')}:00`;
+                },
+                
+                getActivity(date, hour) {
+                    if (!this.activities[date]) {
+                        this.activities[date] = {};
+                    }
+                    if (this.activities[date][hour] === undefined) {
+                        this.activities[date][hour] = '';
+                    }
+                    return this.activities[date][hour];
+                },
+                
+                updateActivity(date, hour, value) {
+                    if (!this.activities[date]) {
+                        this.activities[date] = {};
+                    }
+                    this.activities[date][hour] = value;
+                    this.saveToStorage();
+                    this.showAutoSaveNotification();
+                },
+                
+                showAutoSaveNotification() {
+                    this.showAutoSave = true;
+                    setTimeout(() => {
+                        this.showAutoSave = false;
+                    }, 1500);
+                },
+                
+                saveToStorage() {
+                    try {
+                        localStorage.setItem('august_schedule_activities', JSON.stringify(this.activities));
+                    } catch (e) {
+                        console.error('Failed to save to localStorage:', e);
+                    }
+                },
+                
+                loadSavedData() {
+                    try {
+                        const saved = localStorage.getItem('august_schedule_activities');
+                        if (saved) {
+                            const parsed = JSON.parse(saved);
+                            for (let day of this.days) {
+                                if (!this.activities[day.date]) {
+                                    this.activities[day.date] = {};
+                                }
+                                if (parsed[day.date]) {
+                                    this.timeSlots.forEach(slot => {
+                                        if (parsed[day.date][slot.start] !== undefined) {
+                                            this.activities[day.date][slot.start] = parsed[day.date][slot.start];
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.error('Failed to load from localStorage:', e);
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
